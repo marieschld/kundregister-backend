@@ -1,0 +1,26 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 20
+    commands:
+      - npm ci
+  pre_build:
+    commands:
+      - echo Running automated tests...
+      - npm test
+      - echo Logging in to Amazon ECR...
+      - ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+      - REPO_URI=$ACCOUNT_https://amazonaws.com
+      - aws ecr get-login-password --region eu-north-1 | docker login --username AWS --password-stdin $ACCOUNT_https://amazonaws.com
+  build:
+    commands:
+      - echo Building Docker image...
+      - docker build -t $REPO_URI:latest .
+  post_build:
+    commands:
+      - echo Pushing Docker image to ECR...
+      - docker push $REPO_URI:latest
+      - echo Updating ECS service...
+      - aws ecs update-service --cluster kundregister-cluster --service kundregister-service --force-new-deployment --region eu-north-1
